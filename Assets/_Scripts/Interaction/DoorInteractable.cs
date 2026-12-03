@@ -43,6 +43,9 @@ namespace RunLight.Interaction
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { _candidate = null; _candidateFrame = -1; }
 
+        public static bool HasCandidate =>
+            _candidate != null && _candidateFrame == Time.frameCount;
+
         private Quaternion  _closedRot;
         private float       _insufficientTimer;
         private Quaternion  _openRot;

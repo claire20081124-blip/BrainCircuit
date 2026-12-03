@@ -38,6 +38,9 @@ namespace RunLight.UI
         [Tooltip("設定面板標題圖片；留空則用「設定」文字")]
         [SerializeField] private Sprite titleSettingsSprite;
 
+        [Tooltip("按鍵說明面板的標題圖片")]
+        [SerializeField] private Sprite keyInstructTitleSprite;
+
         [Tooltip("設定面板的鍵位說明圖；有圖時取代文字清單")]
         [SerializeField] private Sprite keyBindingSprite;
 
@@ -64,6 +67,7 @@ namespace RunLight.UI
         private Button _startButton;
         private Button _quitButton;
         private GameObject _settingsPanel;
+        private GameObject _keyInstructPanel;
 
         // 主題色
         private static readonly Color BgTop = new(0.06f, 0.07f, 0.12f);
@@ -228,6 +232,50 @@ namespace RunLight.UI
             // ---- 設定面板(音訊 / 顯示 / 遊戲整合在一起)----
             _settingsPanel = BuildSettingsPanel(canvasGo.transform);
             Show(_settingsPanel, false);
+
+            // ---- 按鍵說明面板（開始遊戲前顯示）----
+            _keyInstructPanel = BuildKeyInstructPanel(canvasGo.transform);
+            Show(_keyInstructPanel, false);
+        }
+
+        // ---------- 按鍵說明面板（開始遊戲前）----------
+        private GameObject BuildKeyInstructPanel(Transform parent)
+        {
+            var (panel, content) = CreatePanelShell(parent, "按鍵說明", keyInstructTitleSprite);
+
+            if (keyBindingSprite != null)
+            {
+                var imgGo = new GameObject("KeyBindingImg", typeof(UnityEngine.UI.Image), typeof(LayoutElement));
+                imgGo.transform.SetParent(content, false);
+                var img = imgGo.GetComponent<UnityEngine.UI.Image>();
+                img.sprite = keyBindingSprite;
+                img.preserveAspect = true;
+                var le = imgGo.GetComponent<LayoutElement>();
+                le.preferredWidth  = 580f;
+                le.preferredHeight = 400f;
+            }
+            else
+            {
+                string[] keyLines =
+                {
+                    "WASD　　移動",
+                    "E　　　　互動 / 確定",
+                    "Q　　　　取消確定",
+                    "Shift　　跳躍互動",
+                    "Space　　使用紙箱",
+                    "Tab　　　開啟背包",
+                    "Esc　　　暫停 / 繼續",
+                };
+                foreach (var line in keyLines)
+                {
+                    var lbl = CreateText("KeyLine", content, line, 26, new Color(0.85f, 0.87f, 0.92f), FontStyle.Normal);
+                    lbl.rectTransform.sizeDelta = new Vector2(400f, 36f);
+                }
+            }
+
+            CreateMenuButton(content, "開始遊戲", OnStartConfirmed, 400);
+            CreateMenuButton(content, "返回",     () => Show(panel, false), 400);
+            return panel;
         }
 
         // ---------- 設定面板 ----------
@@ -301,6 +349,11 @@ namespace RunLight.UI
         private void OnStart()
         {
             if (!Application.isPlaying) return;
+            Show(_keyInstructPanel, true);
+        }
+
+        private void OnStartConfirmed()
+        {
             LockButtons();
             if (BGMManager.HasInstance) BGMManager.Instance.StopMusic(0.5f);
             GameManager.Instance.NewGame(newGameSlot);
